@@ -8,16 +8,14 @@ RUN apt-get update && apt-get install -y \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-
 ENV PYTHONUNBUFFERED=1
 WORKDIR /app
 
-# Install dependencies first (for better caching)
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
-
-RUN chmod +x wait-for-db.sh
+RUN sed -i 's/\r$//' entrypoint.sh && chmod +x entrypoint.sh
 
 EXPOSE 8000
+CMD ["bash", "/app/entrypoint.sh"]

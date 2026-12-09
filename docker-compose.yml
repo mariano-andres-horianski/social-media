@@ -7,22 +7,51 @@ services:
       db:
         condition: service_healthy
       rabbitmq:
-        condition: service_started
+        condition: service_healthy
       redis:
-        condition: service_started
+        condition: service_healthy
     environment:
-      - DATABASE_HOST=db
-      - DATABASE_NAME=social_media
-      - DATABASE_USER=root
-      - DATABASE_PASSWORD=root
-      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
-      - REDIS_URL=redis://redis:6379/0
+      - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY:-dev-insecure-change-me}
+      - DJANGO_DEBUG=${DJANGO_DEBUG:-True}
+      - DJANGO_ALLOWED_HOSTS=${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,django_app}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      - DATABASE_HOST=${DATABASE_HOST:-db}
+      - DATABASE_PORT=${DATABASE_PORT:-3306}
+      - DATABASE_NAME=${DATABASE_NAME:-social_media}
+      - DATABASE_USER=${DATABASE_USER:-social_user}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD:-social_dev_password}
+      - RABBITMQ_URL=${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672/}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
     volumes:
       - ./social_media:/app
-    command: ["./entrypoint.sh"]
+    command: ["bash", "/app/entrypoint.sh"]
+
+  likes_sync:
+    build: ./social_media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      django_app:
+        condition: service_started
+    environment:
+      - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY:-dev-insecure-change-me}
+      - DJANGO_DEBUG=${DJANGO_DEBUG:-True}
+      - DATABASE_HOST=${DATABASE_HOST:-db}
+      - DATABASE_PORT=${DATABASE_PORT:-3306}
+      - DATABASE_NAME=${DATABASE_NAME:-social_media}
+      - DATABASE_USER=${DATABASE_USER:-social_user}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD:-social_dev_password}
+      - RABBITMQ_URL=${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672/}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+    volumes:
+      - ./social_media:/app
+    command: ["python", "manage.py", "listen_likes"]
+    restart: unless-stopped
 
   flask_likes:
-    build: 
+    build:
       context: ./social_media_likes
     ports:
       - "5000:5000"
@@ -30,18 +59,21 @@ services:
       db:
         condition: service_healthy
       rabbitmq:
-        condition: service_started
+        condition: service_healthy
       redis:
-        condition: service_started
+        condition: service_healthy
     environment:
-      - DATABASE_HOST=db
-      - DATABASE_NAME=social_media
-      - DATABASE_USER=root
-      - DATABASE_PASSWORD=root
-      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
-      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_HOST=${DATABASE_HOST:-db}
+      - DATABASE_PORT=${DATABASE_PORT:-3306}
+      - DATABASE_NAME=${DATABASE_NAME:-social_media}
+      - DATABASE_USER=${DATABASE_USER:-social_user}
+      - DATABASE_PASSWORD=${DATABASE_PASSWORD:-social_dev_password}
+      - RABBITMQ_URL=${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672/}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - ENABLE_CONSUMER=true
     volumes:
       - ./social_media_likes:/app
+    restart: unless-stopped
 
   frontend:
     build:
@@ -49,20 +81,24 @@ services:
       dockerfile: Dockerfile
     ports:
       - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     volumes:
       - ./social_media_frontend:/app
       - /app/node_modules
     depends_on:
-      django_app: 
+      django_app:
         condition: service_started
-      flask_likes: 
+      flask_likes:
         condition: service_started
 
   db:
     image: mysql:8
     environment:
-      - MYSQL_DATABASE=social_media
-      - MYSQL_ROOT_PASSWORD=root
+      - MYSQL_DATABASE=${DATABASE_NAME:-social_media}
+      - MYSQL_USER=${DATABASE_USER:-social_user}
+      - MYSQL_PASSWORD=${DATABASE_PASSWORD:-social_dev_password}
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-root_dev_password}
       - MYSQL_ROOT_HOST=%
     command: --bind-address=0.0.0.0
     ports:
@@ -70,11 +106,11 @@ services:
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD"]
       interval: 5s
       timeout: 5s
-      retries: 5
-      
+      retries: 10
+
   rabbitmq:
     image: rabbitmq:3-management
     ports:
@@ -82,6 +118,11 @@ services:
       - "15672:15672"
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
 
   redis:
     image: redis:6
@@ -90,6 +131,11 @@ services:
     volumes:
       - redis_data:/data
     command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
 volumes:
   mysql_data:

@@ -1,18 +1,29 @@
-.next/
+# Python
+env/
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+db.sqlite3
+
+# Node / Next.js
 node_modules/
-logs
+.next/
+out/
+
+# Local secrets & data
+.env
+.dbdata/
+post_images/
+
+# Logs & OS / Editor
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .DS_Store
 Thumbs.db
-env/
-.env
-.dbdata/
-db.sqlite3
-__init__.py
-__pycache__
-migrations/
 .qodo/
-.qodo
+.vscode/
