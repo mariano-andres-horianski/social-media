@@ -1,38 +1,19 @@
 {
   "name": "social_media_frontend",
   "version": "1.0.0",
-  "description": "NextJs frontend for my Django backend for my social media app",
+  "description": "Next.js frontend for the multi-service social media backend",
   "main": "pages/index.js",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "next start"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/mariano-andres-horianski/social-media-frontend.git"
-  },
-  "keywords": [
-    "social",
-    "media",
-    "nextjs",
-    "frontend"
-  ],
-  "author": "Mariano Horianski",
+  "author": "Mariano Andres Horianski",
   "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/mariano-andres-horianski/social-media-frontend/issues"
-  },
-  "homepage": "https://github.com/mariano-andres-horianski/social-media-frontend#readme",
   "dependencies": {
-    "axios": "^1.4.0",
+    "axios": "^1.7.9",
     "next": "^15.2.2",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "sharp": "^0.32.6"
-  },
-  "devDependencies": {
-    "@next/swc-linux-x64-musl": "^15.2.2"
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   }
 }
